@@ -1,0 +1,4 @@
+venv/
+model.h5
+haarcascade_frontalface_default.xml
+data/

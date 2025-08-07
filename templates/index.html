@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotion Detector</title>
+    <style>
+        /* Reset Defaults */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* Body Styling */
+        body {
+            background: #121212; 
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        header h1 {
+            font-size: 2.5rem;
+            color: #b388ff; 
+            text-shadow: 0px 2px 8px rgba(179, 136, 255, 0.6);
+        }
+
+        /* Container */
+        .container {
+            background: #1e1e1e;
+            border-radius: 12px;
+            padding: 30px 20px;
+            box-shadow: 
+                5px 5px 10px rgba(0, 0, 0, 0.6), 
+                -5px -5px 10px rgba(50, 50, 50, 0.2); 
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            animation: fadeIn 1s ease-out;
+        }
+
+        /* Sub-heading */
+        h2 {
+            color: #d1c4e9;
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background: linear-gradient(to right, #8e44ad, #9b59b6);
+            border: none;
+            color: #ffffff;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 
+                0 5px 10px rgba(142, 68, 173, 0.4), 
+                0 0 0 transparent;
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 
+                0 8px 15px rgba(142, 68, 173, 0.5), 
+                0 0 15px rgba(142, 68, 173, 0.7);
+        }
+        
+        button:disabled {
+            background: #4a4a4a;
+            color: #888;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Loading Message */
+        #loading {
+            margin-top: 20px;
+            color: #b388ff;
+            font-style: italic;
+            display: none;
+        }
+
+        /* Result Display */
+        #emotion-result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #292929;
+            border-radius: 8px; 
+            box-shadow: 
+                inset 3px 3px 6px rgba(0, 0, 0, 0.5), 
+                inset -3px -3px 6px rgba(50, 50, 50, 0.2);
+            color: #ffffff;
+            display: none;
+            font-size: 1.1rem;
+            animation: fadeIn 0.8s ease-in-out;
+        }
+
+        /* Footer */
+        footer {
+            margin-top: 20px;
+            text-align: center;
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 2rem;
+            }
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1></h1>
+    </header>
+    <div class="container">
+        <h2>Click Below to Analyze Your Emotion</h2>
+        <button id="detect-emotion-btn">Detect Emotion</button>
+        <div id="loading">✨ Analyzing your face... Please wait.</div>
+        <div id="emotion-result"></div>
+        <button id="tell-joke-btn" style="display:none;">Tell me a joke</button>
+        <div id="joke-result" style="display:none;"></div>
+    </div>
+    <footer>&copy; Face Emotion Finder Mini Project</footer>
+
+    <script>
+        document.getElementById('detect-emotion-btn').addEventListener('click', async () => {
+            const detectButton = document.getElementById('detect-emotion-btn');
+            const loadingDiv = document.getElementById('loading');
+            const resultDiv = document.getElementById('emotion-result');
+            const jokeButton = document.getElementById('tell-joke-btn');
+            const jokeDiv = document.getElementById('joke-result');
+
+            detectButton.disabled = true;
+            loadingDiv.style.display = 'block';
+            resultDiv.style.display = 'none';
+            jokeButton.style.display = 'none';
+            jokeDiv.style.display = 'none';
+
+            try {
+                const response = await fetch('/detect_emotion', { method: 'POST' });
+                const data = await response.json();
+
+                if (data.error) {
+                    resultDiv.innerHTML = `❌ Error: ${data.error}`;
+                } else {
+                    resultDiv.innerHTML = `😊 Emotion: <strong>${data.emotion}</strong><br>✨ Message: ${data.message}`;
+                    if (data.emotion === 'Sad') {
+                        jokeButton.style.display = 'block';
+                    }
+                }
+                resultDiv.style.display = 'block';
+            } catch (error) {
+                resultDiv.innerHTML = `❌ Error: ${error.message}`;
+                resultDiv.style.display = 'block';
+            } finally {
+                loadingDiv.style.display = 'none';
+                detectButton.disabled = false;
+            }
+        });
+
+        document.getElementById('tell-joke-btn').addEventListener('click', async () => {
+            const jokeButton = document.getElementById('tell-joke-btn');
+            const jokeDiv = document.getElementById('joke-result');
+
+            jokeButton.disabled = true;
+            jokeDiv.style.display = 'none';
+
+            try {
+                const response = await fetch('/tell_joke');
+                const data = await response.json();
+                jokeDiv.innerHTML = `😂 Joke: ${data.joke}`;
+                jokeDiv.style.display = 'block';
+            } catch (error) {
+                jokeDiv.innerHTML = `❌ Error: ${error.message}`;
+                jokeDiv.style.display = 'block';
+            } finally {
+                jokeButton.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
